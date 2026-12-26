@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Miga · Mi semana</title>
-<meta name="theme-color" content="#f6f7f1"><link rel="stylesheet" href="miga.css">
+<meta name="theme-color" content="#f6f7f1"><link rel="stylesheet" href="miga.css?v=recetas1">
 <header><div class="bar"><button class="logo" onclick="go(3)" aria-label="Miga, inicio"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="14" fill="#204e3d"/><path fill="#d2ed98" d="M21 32Q5 26 9 14q13 2 12 18M22 25Q18 9 33 8q2 13-11 17"/></svg>miga<span>.</span></button><nav id="nav" aria-label="Principal"></nav><div class="row"><small id="status" role="status"></small><button id="account" hidden>Mi cuenta</button></div></div></header><main id="app"></main><dialog id="modal"></dialog><dialog id="access"></dialog>
 <script src="catalogo.js"></script><script src="precios.js"></script><script>
 const days='Lunes Martes Miércoles Jueves Viernes Sábado Domingo'.split(' '),meals=['Desayuno','Comida','Merienda','Cena'],shops=['Mercadona','Lidl','Carrefour'],mac=['Energía','Proteínas','Grasas','Hidratos'],pages=['Mi semana','Cesta','Alimentos']
@@ -456,4 +456,4 @@ function copyDay(){form('Copiar '+days[day].toLowerCase(),'<label>Reemplazar el 
 function clearMenu(){form('¿Vaciar la semana?','<p>Se eliminarán las comidas de los siete días. Conservarás tus alimentos y objetivos.</p>','Vaciar semana',()=>state.week=days.map(()=>meals.map(()=>[])))}
 save()
 if(typeof window!=='undefined')window.addEventListener?.('focus',()=>{if(page===3)render()})
-</script><script src="config.js"></script><script src="cloud.js"></script></html>
+</script><script src="config.js"></script><script src="cloud.js?v=recetas1"></script></html>
