@@ -165,3 +165,9 @@ dialog .primary{margin-top:10px}
  .qty{width:70px}
  dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 }
+.portionButton{max-width:51%;font-size:14px;overflow-wrap:anywhere}
+.portionButton svg{width:16px}
+#preview{background:#edf3e6;color:#204e3d;padding:12px;border-radius:12px;margin:8px 0}
+.portions label{margin-bottom:4px}
+#foods article{content-visibility:auto;contain-intrinsic-size:auto 750px}
+#choices{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
