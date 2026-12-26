@@ -7,6 +7,8 @@ function validPlan(p){
  const portion=r=>Array.isArray(r)&&foodId(r[0])&&num(r[1])&&(!r[5]||typeof r[5].group==='string'&&typeof r[5].name==='string'&&num(r[5].servings)&&r[5].servings>0)
  const optionalList=(v,test)=>v===undefined||Array.isArray(v)&&v.every(test)
  const indexed=(obj,test)=>obj===undefined||obj&&typeof obj==='object'&&Object.entries(obj).every(([i,v])=>String(+i)===i&&foodId(+i)&&test(v))
+ const links=p.mercLinks
+ if(links!==undefined&&(!links||typeof links!=='object'||Array.isArray(links)||!Object.entries(links).every(([sku,o])=>String(+sku)===sku&&Number.isFinite(+sku)&&o&&foodId(o.id)&&num(o.g)&&o.g>=0.001&&o.g<=99999)))return false
  return indexed(p.extras,num)&&indexed(p.checked,num)&&
  indexed(p.storePrices,prices=>prices&&Object.entries(prices).every(([s,o])=>/^[0-4]$/.test(s)&&o&&(o.g===-1||num(o.g)&&o.g>0)&&Number.isSafeInteger(o.cents)&&o.cents>0&&typeof o.date==='string'))&&
  n>0&&optionalList(p.favorites,key=>typeof key==='string')&&optionalList(p.recent,foodId)&&

@@ -207,3 +207,15 @@ progress{width:100%;height:12px;accent-color:#377457;margin-bottom:16px}
 .shopGroup{margin-bottom:14px}
 .shopGroup h2{margin:8px 0}
 @media(max-width:480px){.shopGroup{padding:12px}.product details{margin-left:0}.pack{margin-left:0}}
+.mercGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:stretch}
+.mercGrid article{margin:0;display:flex;flex-direction:column;gap:7px;min-width:0;overflow-wrap:anywhere}
+.mercGrid h2,.mercGrid p{margin:0}
+.mercGrid h2{font-size:1.04rem;line-height:1.35}
+.mercGrid h2 a{color:#204e3d;text-decoration:none}
+.mercGrid h2 a:hover{text-decoration:underline}
+.mercGrid strong{font-size:1.35rem;color:#204e3d}
+.mercGrid .row{margin-top:auto;flex-wrap:wrap;padding-top:8px;gap:6px}
+.mercTools select,.mercTools input{width:100%;min-width:0;max-width:100%}
+.mercTools label{min-width:0}
+.mercGrid+button{margin:16px auto;display:block}
+@media(max-width:540px){.mercTools .filters{display:block}.mercTools label{display:block;margin:10px 0}}
