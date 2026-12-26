@@ -11,7 +11,8 @@ let day=(new Date().getDay()+6)%7,page=3,onlyStock=false
 try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1}),eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),sum=rows=>mac.map((_,i)=>rows.reduce((s,[id,g])=>s+state.foods[id][i+1]*g/100,0))
 let cloudSave=null
-function save(){if(cloudSave){cloudSave();render();return}try{localStorage.setItem(key,JSON.stringify(state));el('status').textContent='✓ Guardado en este navegador'}catch{el('status').textContent='No se pudo guardar'}render()}
+function save(){persist();render()}
+function persist(){if(cloudSave){cloudSave();return}try{localStorage.setItem(key,JSON.stringify(state));el('status').textContent='✓ Guardado en este navegador'}catch{el('status').textContent='No se pudo guardar'}}
 const extra=[["Banana",89,1.1,0.3,23],["Pera Conferencia",57,0.4,0.1,15],["Salmón ahumado",117,18,4.3,0],["Almendra frita con sal",610,21,55,12],["Gambón salvaje",85,20,0.5,0],["Arroz negro preparado",145,5,4,22],["Fresón",32,0.7,0.3,7.7],["Boniato",86,1.6,0.1,20],["Pomelo",42,0.8,0.1,11],["Pechuga de pavo",114,24,1.5,0],["Piña",50,0.5,0.1,13],["Mandarina",53,0.8,0.3,13],["Limón",29,1.1,0.3,9],["Naranja",47,0.9,0.1,12],["Macarrones secos",350,12,1.5,71],["Espaguetis secos",350,12,1.5,71],["Arroz largo seco",365,7,0.7,80],["Pepino holandés",15,0.7,0.1,3.6],["Cebolla roja",40,1.1,0.1,9],["Lentejas pardinas secas",352,25,1.1,60],["Soja texturizada seca",330,50,1,30],["Garbanzos cocidos",164,9,2.6,27],["Alubias blancas cocidas",139,10,0.4,25],["Tofu firme",144,17,9,3],["Quinoa seca",368,14,6,64],["Cuscús seco",376,13,0.6,77],["Aguacate",160,2,15,9],["Kiwi",61,1.1,0.5,15],["Mango",60,0.8,0.4,15],["Sandía",30,0.6,0.2,8],["Arándanos",57,0.7,0.3,14],["Uvas",69,0.7,0.2,18],["Nueces",654,15,65,14],["Semillas de chía",486,17,31,42],["Crema de cacahuete",588,25,50,20],["Zanahoria",41,0.9,0.2,10],["Calabacín",17,1.2,0.3,3],["Espinacas",23,2.9,0.4,3.6],["Lechuga",15,1.4,0.2,3],["Pimiento rojo",31,1,0.3,6],["Champiñón",22,3.1,0.3,3.3],["Coliflor",25,1.9,0.3,5],["Berenjena",25,1,0.2,6],["Guisantes",81,5,0.4,14],["Merluza",82,18,1,0],["Atún al natural escurrido",116,26,1,0],["Bacalao fresco",82,18,0.7,0],["Solomillo de cerdo",120,22,3.5,0],["Ternera magra",137,21,5,0],["Clara de huevo",52,11,0.2,0.7],["Leche semidesnatada",46,3.3,1.6,4.8],["Yogur natural",61,3.5,3.3,4.7],["Mozzarella",280,28,17,3],["Queso cottage",98,11,4.3,3.4],["Chocolate negro 85 %",600,11,52,20],["Miel",304,0.3,0,82]]
 if(!state.catalog){
  state.catalog=state.foods.map((f,i)=>i<16&&f[0]===foods[i][0]?i:null)
@@ -58,28 +59,199 @@ function groups(query='',category=''){
 function options(selected){
  return names.map(n=>'<option'+(selected===n?' selected':'')+'>'+n+'</option>').join('')
 }
+function favoriteKey(id){
+ const code=codeFor(id)
+ return library.has(code)?'fdc:'+code:'local:'+id
+}
+function favorite(id){return state.favorites?.includes(favoriteKey(id))||false}
+function remember(rows){
+ state.recent=[...new Set([...rows.map(r=>r[0]),...(state.recent||[])])].slice(0,20)
+}
+function filtered(matches,mode){
+ if(mode==='recent'){
+  const allowed=new Set(matches.flatMap(([,ids])=>ids))
+  const ids=(state.recent||[]).filter(i=>allowed.has(i))
+  return ids.length?[['Recientes',ids]]:[]
+ }
+ if(mode==='fav')return matches.map(([n,ids])=>[n,ids.filter(favorite)]).filter(([,ids])=>ids.length)
+ return matches
+}
+function tabsFor(id){
+ return '<div class="foodTabs" id="'+id+'Tabs">'+[['all','Todos'],['fav','★ Favoritos'],['recent','Recientes']].map(([value,label])=>
+ '<button type="button" aria-pressed="'+(value==='all')+'" onclick="filterTab(this)" value="'+value+'">'+label+'</button>').join('')+'</div>'
+}
+function filterTab(btn){
+ const bar=btn.parentElement
+ for(const b of bar.children)b.setAttribute('aria-pressed',String(b===btn))
+ refresh(bar.id.slice(0,-4))
+}
+function star(i,picker=false){
+ const on=favorite(i)
+ return `<button type="button" class="star" aria-label="${on?'Quitar de favoritos':'Añadir a favoritos'} · ${esc(lookup(i)[0])}" aria-pressed="${on}" onclick="toggleFavorite(${i},${picker},this)">${on?'★':'☆'}</button>`
+}
+function toggleFavorite(i,picker,btn){
+ const key=favoriteKey(i)
+ state.favorites=favorite(i)?state.favorites.filter(v=>v!==key):[...(state.favorites||[]),key]
+ persist()
+ if(picker)refresh('pick')
+ else if(el('listTabs').querySelector('[aria-pressed=true]').value==='fav')refresh('list')
+ else btn.outerHTML=star(i)
+}
+function pickerStar(){
+ const box=el('pickStar')
+ if(box?.tagName)box.innerHTML=lookup(portionId)?star(portionId,true):''
+}
+function recipeNutrition(recipe,count=1){
+ return sum(recipe.rows).map(v=>v*count/recipe.yield)
+}
+function macrosText(values){
+ return '<b>'+num(values[0])+' kcal</b> · '+num(values[1])+' g proteínas · '+num(values[2])+' g grasas · '+num(values[3])+' g hidratos'
+}
+function recipeList(m=-1){
+ const recipes=state.recipes||[]
+ return `<div class="row"><h2>Mis recetas</h2><button onclick="editRecipe(-1,${m})">+ Crear receta</button></div>
+ ${recipes.length?'<label>Buscar receta<input type="search" oninput="searchRecipes(this)" placeholder="Nombre o ingrediente"></label>':'<p>Guarda tus platos con sus ingredientes y raciones para reutilizarlos durante la semana.</p>'}
+ <div class="recipes">${recipes.map((r,i)=>`<article><h2>${esc(r.name)}</h2><p class="muted">${r.rows.length} ingredientes · ${num(r.yield)} ${r.yield===1?'ración':'raciones'}</p>
+ <div class="nutrition">Por ración<br>${macrosText(recipeNutrition(r))}</div>
+ <details><summary>Ingredientes y preparación</summary><ul>${r.rows.map(row=>'<li>'+esc(lookup(row[0])[0])+' · '+describePortion(row)+'</li>').join('')}</ul><p class="steps">${esc(r.notes)}</p></details>
+ <div class="row"><button class="primary" onclick="schedule(${i},${m})">Añadir al menú</button><button onclick="editRecipe(${i},${m})">Editar</button></div></article>`).join('')}</div><p hidden class="noRecipes">No hay recetas que coincidan.</p>`
+}
+function searchRecipes(input){
+ const cards=[...input.parentElement.nextElementSibling.children]
+ cards.forEach((card,i)=>{
+  const r=state.recipes[i]
+  card.hidden=!clean([r.name,...r.rows.map(row=>lookup(row[0])[0])].join(' ')).includes(clean(input.value.trim()))
+ })
+ input.parentElement.parentElement.querySelector('.noRecipes').hidden=cards.some(c=>!c.hidden)
+}
+function book(m){
+ modal.oncancel=null
+ modal.innerHTML='<button class="plain" onclick="modal.close()">Cerrar</button>'+recipeList(m)
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+let draft,draftIndex,recipeMeal
+function editRecipe(i=-1,m=-1){
+ draftIndex=i;recipeMeal=m
+ draft=i<0?{name:'',yield:1,rows:[],notes:''}:structuredClone(state.recipes[i])
+ recipeForm()
+}
+function recipeForm(){
+ const r=draft
+ form(draftIndex<0?'Nueva receta':'Editar receta',`
+ <label>Nombre<input required maxlength="90" pattern=".*\\S.*" placeholder="Ej. Tortilla de patatas" value="${esc(r.name)}" oninput="draft.name=this.value"></label>
+ <label>Raciones que salen<input type="number" min="1" max="1000" required value="${r.yield}" oninput="draft.yield=+this.value;draftPreview()"></label>
+ <div class="row"><b>Ingredientes totales</b><button type="button" onclick="ingredient()">+ Ingrediente</button></div>
+ ${r.rows.map((row,i)=>`<div class="row item"><b class="grow">${esc(lookup(row[0])[0])}</b><button type="button" class="portionButton" onclick="ingredient(${i})">${describePortion(row)}</button><button type="button" class="plain" aria-label="Quitar ingrediente" onclick="draft.rows.splice(${i},1);recipeForm()">×</button></div>`).join('')}
+ <div class="nutrition" id="draftPreview"></div>
+ <label>Preparación (opcional)<textarea rows="3" maxlength="4000" oninput="draft.notes=this.value">${esc(r.notes)}</textarea></label>
+ ${draftIndex<0?'':'<button type="button" class="deleteRecipe" onclick="removeRecipe()">Eliminar receta</button>'}`,'Guardar receta',()=>{
+  r.name=r.name.trim()
+  state.recipes??=[]
+  if(draftIndex<0)state.recipes.push(r)
+  else state.recipes[draftIndex]=r
+  if(recipeMeal>=0)book(recipeMeal)
+ })
+ draftPreview()
+}
+function draftPreview(){
+ const ok=draft.rows.length&&draft.yield>0
+ modal.querySelector('.primary').disabled=!ok
+ el('draftPreview').innerHTML=ok?'Por ración<br>'+macrosText(recipeNutrition(draft)):'Añade ingredientes e indica las raciones.'
+}
+function removeRecipe(){
+ if(!confirm('¿Eliminar esta receta? Las comidas ya planificadas se conservarán.'))return
+ state.recipes.splice(draftIndex,1);modal.close();save()
+ if(recipeMeal>=0)book(recipeMeal)
+}
+function ingredient(i=-1){
+ const row=draft.rows[i]
+ form('Ingrediente',(row?'<p>'+esc(lookup(row[0])[0])+'</p>':picker())+portionFields(),row?'Guardar ingrediente':'Añadir ingrediente',()=>{
+  draft.rows[i<0?draft.rows.length:i]=readPortion()
+  recipeForm()
+ })
+ modal.querySelector('button').textContent='Volver';modal.querySelector('button').onclick=recipeForm
+ modal.oncancel=e=>{e.preventDefault();recipeForm()}
+ if(row)prepareUnits(row[0],row)
+ else refresh('pick')
+}
+function scaledRows(recipe,servings,group){
+ const ratio=servings/recipe.yield
+ return recipe.rows.map(([id,g,u,q,f])=>[id,weight(g,ratio),u||'g',+(ratio*(q??g)).toFixed(6),f??1,{group,name:recipe.name,servings}])
+}
+function planRecipe(r,d,m,q){
+ const rows=scaledRows(r,q,crypto.randomUUID())
+ state.week[d][m].push(...rows)
+ remember(rows)
+}
+function schedule(i,m){
+ const r=state.recipes[i]
+ function select(title,items,value){
+  return '<label>'+title+'<select name="v">'+items.map((s,index)=>'<option value="'+index+'" '+(index===value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
+ }
+ form('Añadir al menú','<p><b>'+esc(r.name)+'</b></p>'+select('Día',days,day)+select('Comida',meals,m<0?1:m)+
+ '<label>Raciones<input id="servings" name="v" type="number" step="any" min="0.01" max="1000" value="1" required></label><div class="nutrition" id="recipeTotal"></div><p class="muted">Se añadirán los ingredientes a la compra según las raciones elegidas.</p>','Añadir al menú',([d,meal,q])=>{
+  planRecipe(r,+d,+meal,+q);go(0,+d)
+ })
+ const update=()=>{
+  const q=+el('servings').value
+  const ok=q>0&&scaledRows(r,q,'').every(row=>row[1]>0&&row[1]<=99999)
+  modal.querySelector('.primary').disabled=!ok
+  el('recipeTotal').innerHTML=ok?macrosText(recipeNutrition(r,q)):'Ajusta el número de raciones.'
+ }
+ el('servings').oninput=update;update()
+}
+function mealTitle(meal){
+ return meal.filter((r,i)=>!r[5]||meal[i-1]?.[5]?.group!==r[5].group).map(r=>esc(r[5]?.name||lookup(r[0])[0])).join(' · ')
+}
+function mealRows(meal,m){
+ return meal.map((row,i)=>{
+  const [id,g,,,,meta]=row
+  if(!meta)return `<div class="row item"><div class="grow"><b>${esc(lookup(id)[0])}</b><br><small>${num(sum([[id,g]])[0])} kcal</small></div><button class="portionButton" onclick="editPortion(${m},${i})">${describePortion(row)} ${icon('edit')}</button><button class="plain" aria-label="Quitar ${esc(lookup(id)[0])}" onclick="state.week[day][${m}].splice(${i},1);save()">×</button></div>`
+  if(meal[i-1]?.[5]?.group===meta.group)return ''
+  const rows=meal.filter(x=>x[5]?.group===meta.group)
+  return `<div class="row item"><div class="grow"><b>${esc(meta.name)}</b><br><small>${num(sum(rows)[0])} kcal · Receta</small></div>
+  <button class="portionButton" onclick="resizeRecipe(${m},${i})">${meta.servings.toLocaleString('es-ES')} ${meta.servings===1?'ración':'raciones'} ${icon('edit')}</button>
+  <button class="plain" aria-label="Quitar receta" onclick="state.week[day][${m}].splice(${i},${rows.length});save()">×</button></div>
+  <details><summary>Ver ingredientes</summary>${rows.map(x=>esc(lookup(x[0])[0])+' · '+describePortion(x)).join('<br>')}</details>`
+ }).join('')
+}
+function resizeRecipe(m,i){
+ const meal=state.week[day][m],meta=meal[i][5],rows=meal.filter(r=>r[5]?.group===meta.group)
+ const recipe={rows,yield:meta.servings,name:meta.name}
+ form('Cambiar raciones','<p>'+esc(meta.name)+'</p>'+field('Raciones',meta.servings,0.01,'any'),'Guardar',([q])=>{
+  const next=scaledRows(recipe,+q,meta.group)
+  if(next.some(r=>r[1]<=0||r[1]>99999)){alert('Cantidad fuera del rango permitido.');return}
+  meal.splice(i,rows.length,...next)
+ })
+}
+function picker(){
+ return filters('pick')+'<div class="row"><label class="grow">Alimento<select required name="v" id="choices" onchange="prepareUnits(this.value)"></select></label><span id="pickStar"></span></div>'
+}
+
 function filters(id){
  const update="refresh('"+id+"')"
- return '<div class="filters"><label>Buscar alimento<input type="search" autocomplete="off" placeholder="Ej. pollo, arroz, salmón…" id="'+id+'Search" oninput="'+update+'"></label><label>Sección<select id="'+id+'Category" onchange="'+update+'"><option value="">Todas las secciones</option>'+options()+'</select></label></div><p class="muted" role="status" id="'+id+'Count">'+state.foods.length+' alimentos</p>'
+ return tabsFor(id)+'<div class="filters"><label>Buscar alimento<input type="search" autocomplete="off" placeholder="Ej. pollo, arroz, salmón…" id="'+id+'Search" oninput="'+update+'"></label><label>Sección<select id="'+id+'Category" onchange="'+update+'"><option value="">Todas las secciones</option>'+options()+'</select></label></div><p class="muted" role="status" id="'+id+'Count">'+catalogSize()+' alimentos</p>'
 }
 function catalogHTML(matches){
  return matches.map(([n,ids])=>'<article><h2>'+n+' <small>('+ids.length+')</small></h2>'+ids.map(i=>{
  const f=lookup(i)
- if(page===4)return '<div class="row item"><b class="grow">'+esc(f[0])+'</b><button onclick="inventory('+i+')">'+(stock(i)?describePortion(state.stockMeasures?.[i]||[i,stock(i)]):'+ Añadir')+'</button></div>'
- return '<div class="row item"><div class="grow"><b>'+esc(f[0])+'</b><br><small>'+f[1]+' kcal por 100 g · '+(state.offers[i]||[]).map((o,j)=>shops[j]+" "+(o?eur(o[1])+(bulk(o)?"/kg":" / "+o[0]+" g"):"—")).join(" · ").concat(state.offers[i]?"":"USDA · Sin precio")+'</small></div><button onclick="food('+i+')">Editar</button></div>'
+ if(page===4)return '<div class="row item">'+star(i)+'<b class="grow">'+esc(f[0])+'</b><button onclick="inventory('+i+')">'+(stock(i)?describePortion(state.stockMeasures?.[i]||[i,stock(i)]):'+ Añadir')+'</button></div>'
+ return '<div class="row item">'+star(i)+'<div class="grow"><b>'+esc(f[0])+'</b><br><small>'+f[1]+' kcal por 100 g · '+(state.offers[i]||[]).map((o,j)=>shops[j]+" "+(o?eur(o[1])+(bulk(o)?"/kg":" / "+o[0]+" g"):"—")).join(" · ").concat(state.offers[i]?"":"USDA · Sin precio")+'</small></div><button onclick="food('+i+')">Editar</button></div>'
  }).join('')+'</article>').join('')
 }
 function refresh(id){
- let matches=groups(el(id+'Search').value,el(id+'Category').value)
+ const mode=el(id+'Tabs')?.querySelector?.('[aria-pressed=true]')?.value
+ let matches=filtered(groups(el(id+'Search').value,el(id+'Category').value),mode)
  if(page===4&&id==='list'&&onlyStock)matches=matches.map(([n,ids])=>[n,ids.filter(i=>stock(i)>0)]).filter(([,ids])=>ids.length)
  const count=matches.reduce((s,[,ids])=>s+ids.length,0)
- el(id+'Count').textContent=count?count+(count===1?' alimento':' alimentos'):'Sin resultados. Prueba otro nombre o cambia la sección.'
+ el(id+'Count').textContent=count?count+(count===1?' alimento':' alimentos'):mode==='fav'?'Sin coincidencias. Marca la estrella de un alimento para guardarlo.':mode==='recent'?'No hay coincidencias entre los últimos 20 alimentos usados.':'Sin resultados. Prueba otro nombre o cambia la sección.'
  if(id==='list'){el('foods').innerHTML=catalogHTML(matches);return}
  const select=el('choices'),previous=select.value
  select.innerHTML=matches.map(([n,ids])=>'<optgroup label="'+n+'">'+ids.map(i=>'<option value="'+i+'">'+esc(lookup(i)[0])+'</option>').join('')+'</optgroup>').join('')||'<option value="">Sin resultados</option>'
  if(previous&&matches.some(([,ids])=>ids.includes(+previous)))select.value=previous
  modal.querySelector('.primary').disabled=!count
- if(el('amount')?.tagName&&(!count||portionId!==+select.value))prepareUnits(select.value||-1)
+ if(el('amount')?.tagName){if(!count||portionId!==+select.value)prepareUnits(select.value||-1);else{pickerStar();preview()}}
 }
 function basket(){
 let grams={},totals=[0,0,0]
@@ -161,7 +333,7 @@ function portionFields(){
 }
 let portionId,forStock=false
 function prepareUnits(id,stored,inventoryMode=false){
- portionId=+id;forStock=inventoryMode
+ portionId=+id;forStock=inventoryMode;pickerStar()
  if(!lookup(portionId)){el('preview').textContent='Selecciona un alimento';return}
  const u=measures(portionId)
  const units=[...new Set([...Object.keys(u),'unidad','ml','l','vaso','taza','cucharada','cucharadita','rebanada','lata','cacito','ración','envase','pieza','filete','loncha'])]
@@ -197,7 +369,7 @@ function describePortion(row){
 }
 function editPortion(m,i){
  const row=state.week[day][m][i]
- form('Editar ración','<p>'+esc(lookup(row[0])[0])+'</p>'+portionFields(),'Guardar',()=>{state.week[day][m][i]=readPortion()})
+ form('Editar ración','<p>'+esc(lookup(row[0])[0])+'</p>'+portionFields(),'Guardar',()=>{state.week[day][m][i]=readPortion();remember([state.week[day][m][i]])})
  prepareUnits(row[0],row)
 }
 function inventory(id){
@@ -227,8 +399,8 @@ function home(b){
  return `<div class="welcome row"><h1>${hour<6||hour>=21?'Buenas noches':hour<14?'Buenos días':'Buenas tardes'}</h1><span>${icon('date')} ${date}</span></div>
  <div class="dashboard">${stats(sum(menu.flat()),d)}${summary(b)}
  <article class="daily"><div class="row"><h2>Menú de hoy</h2><button class="link" onclick="go(0,today())">Ver semana ${icon('arrow')}</button></div>
- ${menu.map((meal,i)=>`<button class="meal" onclick="go(0,today());el('meal${i}').scrollIntoView({block:'start'})"><span class="tile t${i}">${icon(['sun','plate','tea','moon'][i])}</span><span class="desc"><b>${meals[i]}</b><small>${meal.map(([id])=>esc(state.foods[id][0])).join(' · ')||'Añadir alimentos'}</small></span><b>${Math.round(sum(meal)[0])} kcal</b>${icon('next')}</button>`).join('')}</article>
- <article class="quick"><h2>Accesos rápidos</h2>${[[4,'Despensa','Mi despensa',state.foods.filter((_,i)=>stock(i)>0).length+' alimentos en casa'],[2,'leaf','Alimentos',catalogSize()+' en el catálogo'],[5,'target','Mis objetivos','Calorías y nutrientes']].map(([p,k,n,t])=>`<button class="meal" onclick="go(${p})"><span class="tile">${icon(k)}</span><span class="desc"><b>${n}</b><small>${t}</small></span>${icon('next')}</button>`).join('')}</article></div>`
+ ${menu.map((meal,i)=>`<button class="meal" onclick="go(0,today());el('meal${i}').scrollIntoView({block:'start'})"><span class="tile t${i}">${icon(['sun','plate','tea','moon'][i])}</span><span class="desc"><b>${meals[i]}</b><small>${mealTitle(meal)||'Añadir alimentos'}</small></span><b>${Math.round(sum(meal)[0])} kcal</b>${icon('next')}</button>`).join('')}</article>
+ <article class="quick"><h2>Accesos rápidos</h2>${[[4,'Despensa','Mi despensa',state.foods.filter((_,i)=>stock(i)>0).length+' alimentos en casa'],[6,'Menú','Mis recetas',(state.recipes?.length||0)+' guardadas'],[2,'leaf','Alimentos',catalogSize()+' en el catálogo'],[5,'target','Mis objetivos','Calorías y nutrientes']].map(([p,k,n,t])=>`<button class="meal" onclick="go(${p})"><span class="tile">${icon(k)}</span><span class="desc"><b>${n}</b><small>${t}</small></span>${icon('next')}</button>`).join('')}</article></div>`
 }
 function toggleStock(){
  onlyStock=!onlyStock
@@ -240,19 +412,23 @@ function render(){
  const b=basket(),{rows,totals,min,counts,size,compare}=b,menu=state.week[day]
  const note='<details><summary>Precios orientativos · 14700 · Dic. 2026</summary><p>Consultados el 25/12/2026, sin verificación local ni actualización automática. Mercadona vía Cestio, Carrefour y Lidl en sus webs. Algunas ofertas pueden haber caducado. Las variedades y los pesos pueden variar.</p></details>'
  if(page===3)app.innerHTML=home(b)
+ if(page===6)app.innerHTML='<h1>Recetario</h1><article class="cookbook">'+recipeList()+'</article>'
  if(page===5)app.innerHTML=`<h1>Mi perfil</h1><div class="dashboard"><article><h2>${cloudSave?'Cuenta conectada':'Modo local'}</h2><p>${cloudSave?'Tu menú y tu despensa se sincronizan con tu cuenta.':'Inicia sesión para compartir tu menú y tu compra entre dispositivos.'}</p><button class="primary" onclick="if(el('account').hidden)alert('Nube no disponible');else el('account').click()">${cloudSave?'Gestionar cuenta':'Entrar o crear cuenta'}</button></article><article><h2>Objetivos diarios</h2>${mac.map((n,i)=>'<p class="row">'+n+'<b>'+state.goal[i]+(i?' g':' kcal')+'</b></p>').join('')}<button onclick="goals()">Editar objetivos</button></article></div>`
  if(page===1)app.innerHTML=`<h1>Compra semanal</h1><p>${size} productos pendientes · Existencias descontadas</p><div class="shops">${shops.map((s,i)=>`<article class="${compare&&counts[i]===size&&totals[i]===min?'best':''}"><b>${s}</b><strong>${counts[i]?eur(totals[i]/100):"—"}</strong><small>${counts[i]}/${size} · ${counts[i]!==size?'Parcial':!compare?'Total':totals[i]===min?'Mejor total':'+'+eur((totals[i]-min)/100)}</small></article>`).join('')}</div>${note}${rows?'<article class="table"><table><thead><tr><th>Alimento</th><th>Falta</th>'+shops.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></article>':'<article>No hay productos pendientes.</article>'}`
  if(page===2||page===4)app.innerHTML=`<div class="row"><h1>${page===4?'Mi despensa':'Alimentos'}</h1><button onclick="food()">+ Nuevo alimento</button></div>${page===4?'<p>Indica cuánto tienes en casa. Actualiza las cantidades cuando consumas o repongas alimentos.</p><button id="only" onclick="toggleStock()">Solo en casa</button> <button onclick="go(2)">Catálogo y precios</button>':note}<details><summary>Fuentes y medidas</summary><p>Los 72 alimentos iniciales son orientativos. Nuevas referencias de <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a> por 100 g de parte comestible, con hidratos totales que incluyen la fibra. Las medidas domésticas son aproximadas y editables. La cesta trata cada preparación como un producto distinto.</p></details>${filters("list")}<div id="foods">${catalogHTML(groups())}</div>`
- if(page===0)app.innerHTML=`<div class="row"><h1>Mi semana</h1><button onclick="copyDay()">Copiar día</button></div><div class="days">${days.map((d,i)=>`<button aria-label="${d}" class="${day===i?'active':''}" onclick="day=${i};render()">${d.slice(0,3)}</button>`).join('')}</div><div class="plan"><section>${menu.map((meal,m)=>`<article id="meal${m}"><div class="row"><h2>${meals[m]}</h2><small class="grow">${num(sum(meal)[0])} kcal</small><button onclick="add(${m})">+ Añadir</button></div>${meal.map(([id,g],i)=>`<div class="row item"><div class="grow"><b>${esc(state.foods[id][0])}</b><br><small>${num(sum([[id,g]])[0])} kcal</small></div><button class="portionButton" onclick="editPortion(${m},${i})">${describePortion(meal[i])} ${icon("edit")}</button><button class="plain" aria-label="Quitar ${esc(state.foods[id][0])}" onclick="state.week[day][${m}].splice(${i},1);save()">×</button></div>`).join('')}</article>`).join('')}<button onclick="clearMenu()">Vaciar semana</button></section><aside>${stats(sum(menu.flat()),day)}${summary(b)}</aside></div><footer>Valores orientativos. Comprueba si el alimento seleccionado es crudo o cocinado.</footer>`
+ if(page===0)app.innerHTML=`<div class="row"><h1>Mi semana</h1><div class="row"><button onclick="go(6)">Mis recetas</button><button onclick="copyDay()">Copiar día</button></div></div><div class="days">${days.map((d,i)=>`<button aria-label="${d}" class="${day===i?'active':''}" onclick="day=${i};render()">${d.slice(0,3)}</button>`).join('')}</div><div class="plan"><section>${menu.map((meal,m)=>`<article id="meal${m}"><div class="row"><h2>${meals[m]}</h2><small class="grow">${num(sum(meal)[0])} kcal</small><button onclick="add(${m})">+ Añadir</button></div>${mealRows(meal,m)}</article>`).join('')}<button onclick="clearMenu()">Vaciar semana</button></section><aside>${stats(sum(menu.flat()),day)}${summary(b)}</aside></div><footer>Valores orientativos. Comprueba si el alimento seleccionado es crudo o cocinado.</footer>`
  if(page===4&&onlyStock){el('only').textContent='Mostrar todos';refresh('list')}
 }
 function form(title,body,ok,action){
+modal.oncancel=null
 modal.innerHTML=`<form><div class="row"><h2>${title}</h2><button type="button" class="plain" onclick="modal.close()">Cerrar</button></div>${body}<button class="primary">${ok}</button></form>`
 modal.querySelector('form').onsubmit=e=>{e.preventDefault();let data=Array.from(new FormData(e.target).values());modal.close();action(data);save()}
 if(!modal.open)modal.showModal();modal.scrollTop=0}
 function field(label,v,min=0,step='0.1'){return `<label>${label}<input required name="v" type="number" min="${min}" max="99999" step="${step}" value="${v}"></label>`}
 function add(m,selected){
- form(meals[m],filters('pick')+'<label>Alimento<select required name="v" id="choices" onchange="prepareUnits(this.value)"></select></label><button type="button" onclick="food(-1,'+m+')">+ Crear alimento</button>'+portionFields(),'Añadir',()=>state.week[day][m].push(readPortion()))
+ form(meals[m],'<button class="recipeLink" type="button" onclick="book('+m+')">Mis recetas '+icon('arrow')+'</button>'+picker()+'<button type="button" onclick="food(-1,'+m+')">+ Crear alimento</button>'+portionFields(),'Añadir',()=>{
+  const row=readPortion();state.week[day][m].push(row);remember([row])
+ })
  refresh('pick')
  if(selected!==undefined)el('choices').value=selected
  prepareUnits(el('choices').value)

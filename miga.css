@@ -171,3 +171,18 @@ dialog .primary{margin-top:10px}
 .portions label{margin-bottom:4px}
 #foods article{content-visibility:auto;contain-intrinsic-size:auto 750px}
 #choices{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foodTabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#edf2e8;width:fit-content;margin:12px 0}
+.foodTabs button{background:transparent;border:0;color:#446356;min-height:40px;padding:7px 12px;font-size:14px}
+.foodTabs button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #14372712;color:#194b3d}
+.star{font-size:25px;padding:0;width:42px;border:0;color:#637368;line-height:1}
+.star[aria-pressed=true]{color:#a96007;background:#fff2cd}
+.recipeLink{width:100%;background:#e2efd2;border-color:transparent;margin-top:12px}
+.cookbook{margin:22px 0}
+.recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.recipes article{background:#fafbf6;overflow-wrap:anywhere;padding:16px}
+.nutrition{background:#e8f2de;padding:13px;border-radius:14px;font-size:14px;margin:12px 0}
+.steps{white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{display:block;width:100%;padding:12px;color:inherit;font:inherit;font-size:16px;border:1px solid #dfe5dc;border-radius:14px;margin-top:6px;resize:vertical}
+.deleteRecipe{color:#943b25;margin-right:8px}
+dialog .recipes button{margin:0}
+@media(max-width:440px){.foodTabs{width:100%}.foodTabs button{flex:auto;font-size:13px;padding:6px 4px}.recipes .row button{padding-inline:10px;font-size:14px}.cookbook{padding:12px}.quick .meal{padding:10px 0}.item .star{padding:0}}

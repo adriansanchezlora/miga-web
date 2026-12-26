@@ -3,11 +3,16 @@ function validPlan(p){
  const list=(a,n,fn)=>Array.isArray(a)&&a.length===n&&a.every(fn)
  const num=x=>Number.isFinite(x)&&x>=0
  const n=p?.foods?.length
- return n>0&&list(p.foods,n,f=>Array.isArray(f)&&typeof f[0]==='string'&&list(f.slice(1),4,num))&&
+ const foodId=i=>Number.isInteger(i)&&i>=0&&i<n
+ const portion=r=>Array.isArray(r)&&foodId(r[0])&&num(r[1])&&(!r[5]||typeof r[5].group==='string'&&typeof r[5].name==='string'&&num(r[5].servings)&&r[5].servings>0)
+ const optionalList=(v,test)=>v===undefined||Array.isArray(v)&&v.every(test)
+ return n>0&&optionalList(p.favorites,key=>typeof key==='string')&&optionalList(p.recent,foodId)&&
+ optionalList(p.recipes,r=>r&&typeof r.name==='string'&&typeof r.notes==='string'&&num(r.yield)&&r.yield>0&&Array.isArray(r.rows)&&r.rows.length&&r.rows.every(portion))&&
+ list(p.foods,n,f=>Array.isArray(f)&&typeof f[0]==='string'&&list(f.slice(1),4,num))&&
  list(p.goal,4,num)&&list(p.categories,n,c=>names.includes(c))&&
  list(p.offers,n,a=>list(a,3,o=>o===null||(Array.isArray(o)&&num(o[0])&&o[0]>0&&num(o[1])&&typeof o[2]==='string'&&
  (!o[3]||typeof o[3]==='string'&&o[3].startsWith('https://')))))&&
- list(p.week,7,d=>list(d,4,m=>Array.isArray(m)&&m.every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<n&&num(r[1]))))
+ list(p.week,7,d=>list(d,4,m=>Array.isArray(m)&&m.every(portion)))
 }
 function decideSync(base,remote,dirty){
  if(base===remote)return dirty?'write':'same'
