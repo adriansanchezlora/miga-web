@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Miga · Mi semana</title>
-<meta name="theme-color" content="#f6f7f1"><link rel="stylesheet" href="miga.css?v=recetas1">
+<meta name="theme-color" content="#f6f7f1"><link rel="stylesheet" href="miga.css?v=compra1">
 <header><div class="bar"><button class="logo" onclick="go(3)" aria-label="Miga, inicio"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="14" fill="#204e3d"/><path fill="#d2ed98" d="M21 32Q5 26 9 14q13 2 12 18M22 25Q18 9 33 8q2 13-11 17"/></svg>miga<span>.</span></button><nav id="nav" aria-label="Principal"></nav><div class="row"><small id="status" role="status"></small><button id="account" hidden>Mi cuenta</button></div></div></header><main id="app"></main><dialog id="modal"></dialog><dialog id="access"></dialog>
-<script src="catalogo.js"></script><script src="precios.js"></script><script>
+<script src="zona.js"></script><script src="catalogo.js"></script><script src="precios.js"></script><script>
 const days='Lunes Martes Miércoles Jueves Viernes Sábado Domingo'.split(' '),meals=['Desayuno','Comida','Merienda','Cena'],shops=['Mercadona','Lidl','Carrefour'],mac=['Energía','Proteínas','Grasas','Hidratos'],pages=['Mi semana','Cesta','Alimentos']
 const foods=[
 ['Avena',375,13,7,62,500,.95,.89,1.05],['Yogur griego natural',120,4,10,3.5,500,1.75,1.69,1.95],['Plátano',89,1.1,.3,23,1000,1.65,1.8,1.59],['Pechuga de pollo',110,23,2,0,600,4.35,4.49,4.29],['Arroz integral',360,8,3,75,1000,1.6,1.49,1.7],['Brócoli',34,2.8,.4,7,500,1.45,1.35,1.5],['Aceite de oliva',884,0,100,0,920,6.5,6.8,6.2],['Manzana',52,.3,.2,14,1000,2,1.85,2.1],['Almendras',579,21,50,22,200,2.6,2.45,2.7],['Huevo sin cáscara',143,13,10,1,300,1.65,1.7,1.6],['Patata',77,2,.1,17,2000,3,2.8,3.3],['Tomate',18,.9,.2,3.9,1000,2.2,2,2.1],['Salmón',208,20,13,0,300,6,5.9,6.2],['Pan integral',250,10,4,43,500,1.4,1.5,1.3],['Queso fresco batido',46,8,.2,3.5,500,1.5,1.4,1.6],['Lentejas cocidas',116,9,.4,20,400,.95,.99,1.1]]
@@ -11,7 +11,12 @@ let day=(new Date().getDay()+6)%7,page=3,onlyStock=false
 try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1}),eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),sum=rows=>mac.map((_,i)=>rows.reduce((s,[id,g])=>s+state.foods[id][i+1]*g/100,0))
 let cloudSave=null
-function save(){persist();render()}
+function save(){
+ if(state.checked&&Object.keys(state.checked).length){
+  state.checked=Object.fromEntries(basket().items.filter(x=>x.done).map(x=>[x.id,x.g]))
+ }
+ persist();render()
+}
 function persist(){if(cloudSave){cloudSave();return}try{localStorage.setItem(key,JSON.stringify(state));el('status').textContent='✓ Guardado en este navegador'}catch{el('status').textContent='No se pudo guardar'}}
 const extra=[["Banana",89,1.1,0.3,23],["Pera Conferencia",57,0.4,0.1,15],["Salmón ahumado",117,18,4.3,0],["Almendra frita con sal",610,21,55,12],["Gambón salvaje",85,20,0.5,0],["Arroz negro preparado",145,5,4,22],["Fresón",32,0.7,0.3,7.7],["Boniato",86,1.6,0.1,20],["Pomelo",42,0.8,0.1,11],["Pechuga de pavo",114,24,1.5,0],["Piña",50,0.5,0.1,13],["Mandarina",53,0.8,0.3,13],["Limón",29,1.1,0.3,9],["Naranja",47,0.9,0.1,12],["Macarrones secos",350,12,1.5,71],["Espaguetis secos",350,12,1.5,71],["Arroz largo seco",365,7,0.7,80],["Pepino holandés",15,0.7,0.1,3.6],["Cebolla roja",40,1.1,0.1,9],["Lentejas pardinas secas",352,25,1.1,60],["Soja texturizada seca",330,50,1,30],["Garbanzos cocidos",164,9,2.6,27],["Alubias blancas cocidas",139,10,0.4,25],["Tofu firme",144,17,9,3],["Quinoa seca",368,14,6,64],["Cuscús seco",376,13,0.6,77],["Aguacate",160,2,15,9],["Kiwi",61,1.1,0.5,15],["Mango",60,0.8,0.4,15],["Sandía",30,0.6,0.2,8],["Arándanos",57,0.7,0.3,14],["Uvas",69,0.7,0.2,18],["Nueces",654,15,65,14],["Semillas de chía",486,17,31,42],["Crema de cacahuete",588,25,50,20],["Zanahoria",41,0.9,0.2,10],["Calabacín",17,1.2,0.3,3],["Espinacas",23,2.9,0.4,3.6],["Lechuga",15,1.4,0.2,3],["Pimiento rojo",31,1,0.3,6],["Champiñón",22,3.1,0.3,3.3],["Coliflor",25,1.9,0.3,5],["Berenjena",25,1,0.2,6],["Guisantes",81,5,0.4,14],["Merluza",82,18,1,0],["Atún al natural escurrido",116,26,1,0],["Bacalao fresco",82,18,0.7,0],["Solomillo de cerdo",120,22,3.5,0],["Ternera magra",137,21,5,0],["Clara de huevo",52,11,0.2,0.7],["Leche semidesnatada",46,3.3,1.6,4.8],["Yogur natural",61,3.5,3.3,4.7],["Mozzarella",280,28,17,3],["Queso cottage",98,11,4.3,3.4],["Chocolate negro 85 %",600,11,52,20],["Miel",304,0.3,0,82]]
 if(!state.catalog){
@@ -234,10 +239,11 @@ function filters(id){
  return tabsFor(id)+'<div class="filters"><label>Buscar alimento<input type="search" autocomplete="off" placeholder="Ej. pollo, arroz, salmón…" id="'+id+'Search" oninput="'+update+'"></label><label>Sección<select id="'+id+'Category" onchange="'+update+'"><option value="">Todas las secciones</option>'+options()+'</select></label></div><p class="muted" role="status" id="'+id+'Count">'+catalogSize()+' alimentos</p>'
 }
 function catalogHTML(matches){
+ const dayPrice=marketDay();
  return matches.map(([n,ids])=>'<article><h2>'+n+' <small>('+ids.length+')</small></h2>'+ids.map(i=>{
  const f=lookup(i)
  if(page===4)return '<div class="row item">'+star(i)+'<b class="grow">'+esc(f[0])+'</b><button onclick="inventory('+i+')">'+(stock(i)?describePortion(state.stockMeasures?.[i]||[i,stock(i)]):'+ Añadir')+'</button></div>'
- return '<div class="row item">'+star(i)+'<div class="grow"><b>'+esc(f[0])+'</b><br><small>'+f[1]+' kcal por 100 g · '+(state.offers[i]||[]).map((o,j)=>shops[j]+" "+(o?eur(o[1])+(bulk(o)?"/kg":" / "+o[0]+" g"):"—")).join(" · ").concat(state.offers[i]?"":"USDA · Sin precio")+'</small></div><button onclick="food('+i+')">Editar</button></div>'
+ return '<div class="row item">'+star(i)+'<div class="grow"><b>'+esc(f[0])+'</b><br><small>'+f[1]+' kcal por 100 g · '+(marketNames.filter((_,s)=>listings(i,s,dayPrice).length).join(' · ')||'Sin precio')+'</small><br><button class="link" onclick="priceDialog(materialize('+i+'))">Mis precios</button></div><button onclick="food('+i+')">Editar</button></div>'
  }).join('')+'</article>').join('')
 }
 function refresh(id){
@@ -251,24 +257,152 @@ function refresh(id){
  select.innerHTML=matches.map(([n,ids])=>'<optgroup label="'+n+'">'+ids.map(i=>'<option value="'+i+'">'+esc(lookup(i)[0])+'</option>').join('')+'</optgroup>').join('')||'<option value="">Sin resultados</option>'
  if(previous&&matches.some(([,ids])=>ids.includes(+previous)))select.value=previous
  modal.querySelector('.primary').disabled=!count
- if(el('amount')?.tagName){if(!count||portionId!==+select.value)prepareUnits(select.value||-1);else{pickerStar();preview()}}
+ if(el('amount')?.tagName){if(!count||!el("unit").value||portionId!==+select.value)prepareUnits(select.value||-1);else{pickerStar();preview()}}
 }
-function basket(){
-let grams={},totals=[0,0,0]
-for(let [id,g] of state.week.flat(2))grams[id]=(grams[id]||0)+g
-for(const id in grams){grams[id]=weight(grams[id]-stock(id),1);if(grams[id]<=0)delete grams[id]}
-let counts=[0,0,0],size=Object.keys(grams).length
-let rows=Object.entries(grams).map(([id,g])=>{
-let cells=state.offers[id].map((o,i)=>{
- if(!o)return '<td><button onclick="food('+id+')">Sin precio</button></td>'
- let packs=bulk(o)?g/o[0]:Math.ceil(g/o[0]),cost=Math.round(packs*Math.round(o[1]*100))
- totals[i]+=cost;counts[i]++
- return '<td><b>'+eur(cost/100)+'</b><br><small>'+(bulk(o)?eur(o[1])+'/kg':packs+' × '+o[0]+' g · '+eur(o[1])+'/env.')+'<br>'+source(o)+'</small></td>'
-})
-return '<tr><td><button class="plain" onclick="food('+id+')">'+esc(state.foods[id][0])+' ✎</button></td><td>'+g+' g</td>'+cells.join('')+'</tr>'
-}).join('')
-let complete=totals.filter((_,i)=>counts[i]===size)
-return {rows,totals,counts,size,min:complete.length&&size?Math.min(...complete):null,compare:complete.length>1&&size>0}}
+const marketNames=['Mercadona','DIA','ALDI','Lidl','Carrefour']
+const marketDate='2026-12-26'
+const marketDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+const marketUrls=['https://tienda.mercadona.es/','https://www.dia.es/tiendas/buscador-tiendas/cordoba/palma-del-rio/14700/2460','https://www.aldi.es/encuentra-tu-supermercado/palma-del-rio/gran-via-aurelio-cornelio/5360267.html']
+const priceIndex=new Map()
+for(const [shop,data] of [mercado14700,diaWeb,aldiWeb].entries()){
+ for(const [code,g,cents,label,url] of data){
+  if(!priceIndex.has(code))priceIndex.set(code,[])
+  priceIndex.get(code).push({shop,g,cents,label,url:url||'https://www.aldi.es/ofertas.html',until:shop===2?'2026-12-27':'2027-01-02',date:marketDate})
+ }
+}
+function listings(id,s,day){
+ const manual=state.storePrices?.[id]?.[s]
+ if(manual)return [{...manual,shop:s,manual:true}]
+ const legacy=state.offers[id]?.[[0,-1,-1,1,2][s]]
+ if(legacy&&legacy[1]>0&&!legacy[3])return [{g:bulk(legacy)?-1:legacy[0],cents:Math.round(legacy[1]*100),manual:true,date:'sin fecha',shop:s,label:'Tu precio'}]
+ if(state.strictLocal&&s!==0)return []
+ return (priceIndex.get(codeFor(id))||[]).filter(o=>o.shop===s&&o.date<=day&&day<=o.until)
+}
+function bestPacks(offers,grams){
+ if(!offers.length)return null
+ const bulkOffer=offers.find(o=>o.g===-1)
+ if(bulkOffer)return {cost:Math.round(grams*bulkOffer.cents/1000),parts:[{o:bulkOffer,n:1}],excess:0}
+ const list=[...offers].sort((a,b)=>a.cents/a.g-b.cents/b.g)
+ let best=null
+ function visit(i,left,spent,parts){
+  if(left<=0||i===0){
+   const o=list[0],n=Math.max(0,Math.ceil(left/o.g))
+   const cost=spent+n*o.cents,excess=n*o.g-left
+   if(!best||cost<best.cost||cost===best.cost&&excess<best.excess)best={cost,excess,parts:n?[...parts,{n,o}]:parts}
+   return
+  }
+  const o=list[i]
+  for(let n=0;n<=Math.ceil(left/o.g)&&(!best||spent+n*o.cents<=best.cost);n++){
+   visit(i-1,left-n*o.g,spent+n*o.cents,n?[...parts,{o,n}]:parts)
+  }
+ }
+ visit(list.length-1,grams,0,[])
+ return best
+}
+function basket(date=marketDay()){
+ const grams={},counts=marketNames.map(()=>0),totals=marketNames.map(()=>0)
+ for(const [id,g] of state.week.flat(2))grams[id]=(grams[id]||0)+g
+ for(const [id,g] of Object.entries(state.extras||{}))grams[id]=(grams[id]||0)+g
+ const items=[]
+ for(const key in grams){
+  const id=+key,g=weight(Math.max(0,grams[id]-(state.extras?.[id]||0)-stock(id))+(state.extras?.[id]||0),1)
+  if(!g)continue
+  const options=marketNames.map((_,s)=>{
+   const p=bestPacks(listings(id,s,date),g)
+   if(!p)return null
+   totals[s]+=p.cost;counts[s]++
+   return {...p,s}
+  })
+  const best=options.filter(Boolean).sort((a,b)=>a.cost-b.cost||a.excess-b.excess)[0]
+  items.push({id,g,options,best,done:state.checked?.[id]===g})
+ }
+ const size=items.length,available=items.filter(x=>x.best),combined=available.reduce((a,x)=>a+x.best.cost,0)
+ const complete=totals.map((cost,s)=>({s,cost})).filter(x=>size&&counts[x.s]===size).sort((a,b)=>a.cost-b.cost)
+ const min=complete[0]?.cost??null
+ const pending=items.filter(x=>!x.done),remaining=pending.reduce((a,x)=>a+(x.best?.cost||0),0)
+ return {items,size,totals,counts,min,combined,available:available.length,complete,remaining,pending,saving:min===null?null:min-combined}
+}
+function setDone(id,g,checked){
+ state.checked??={}
+ if(checked)state.checked[id]=g
+ else delete state.checked[id]
+ save()
+}
+function resetChecks(){if(confirm('¿Volver a marcar toda la lista como pendiente?')){state.checked={};save()}}
+function extraFood(){
+ form('Añadir a la compra',picker()+portionFields()+'<p class="muted">Cantidad adicional a la del menú. No se descuenta la despensa.</p>','Añadir',()=>{
+  const [id,g]=readPortion();remember([[id,g]])
+  state.extras??={};state.extras[id]=weight((state.extras[id]||0)+g,1)
+  delete state.checked?.[id]
+ })
+ refresh('pick')
+}
+function priceDialog(id){
+ const values=state.storePrices?.[id]||{}
+ form('Precios de tienda','<p>'+esc(lookup(id)[0])+' · 14700</p><p class="muted">El precio que guardes tendrá prioridad en esa tienda hasta que lo borres. Deja el precio vacío para recuperar las referencias disponibles. Para granel usa 1.000 g.</p>'+
+ marketNames.map((n,s)=>{
+  const o=values[s]||listings(id,s,marketDay()).find(x=>x.manual)
+  return '<b>'+n+'</b><select name="v" aria-label="Formato en '+n+'"><option>Envase</option><option '+(o?.g===-1?'selected':'')+'>Granel</option></select><div class="fields">'+field('Envase (g)',o?.g>0?o.g:1000,1,1)+field('Precio (€)',o?o.cents/100:'',0.01,'0.01').replace('required','')+'</div>'
+ }).join(''),'Guardar precios',data=>{
+  state.storePrices??={};state.storePrices[id]={}
+  marketNames.forEach((_,s)=>{
+   let [mode,g,p]=data.slice(s*3,s*3+3)
+   const j=[0,-1,-1,1,2][s]
+   if(j>=0&&!state.offers[id][j]?.[3])state.offers[id][j]=null
+   if(!p)return
+   const cents=Math.round(p*100),old=values[s]
+   g=mode==='Granel'?-1:+g
+   state.storePrices[id][s]={g,cents,label:'Tu precio',date:old?.g===g&&old.cents===cents?old.date:marketDay()}
+  })
+ })
+}
+function packLabel({n,o}){
+ return o.g===-1?eur(o.cents/100)+'/kg':n+' × '+o.g+' g · '+eur(o.cents/100)+'/env.'
+}
+function offerLine(option){
+ const {s,cost,parts}=option
+ return `<div class="offer"><div class="row"><b>${marketNames[s]}</b><b>${eur(cost/100)}</b></div>${parts.map(part=>{
+ const o=part.o
+ return '<small>'+packLabel(part)+'<br>'+(o.manual?'Tu precio · '+esc(o.date):'<a target="_blank" rel="noopener" href="'+esc(o.url)+'">'+esc(o.label)+' ↗</a> · '+(s===0?'14700':s===2?'Folleto hasta 27/12':'Web'))+'</small>'
+ }).join('<br>')}</div>`
+}
+let onlyPending=false,shopView=-1
+function purchaseLine(x){
+ const {id,g,options,done}=x,option=shopView<0?x.best:options[shopView]
+ return `<div class="product ${done?'checked':''}"><label><input type="checkbox" ${done?'checked':''} onchange="setDone(${id},${g},this.checked)"><span class="grow"><b>${esc(lookup(id)[0])}</b><small>${g.toLocaleString('es-ES')} g · ${option?marketNames[option.s]:'Sin precio'}</small></span><b>${option?eur(option.cost/100):'—'}</b></label>
+ ${option?'<div class="pack">'+option.parts.map(packLabel).join(' + ')+' · '+(option.parts[0].o.manual?'Tu precio':option.s===0?'14700':'Web')+(options.filter(Boolean).length===1?' · Única referencia':'')+'</div>':''}
+ <details><summary>${option?'Comparar y editar':'Añadir precio'} · ${options.filter(Boolean).length} tiendas</summary>
+ ${options.filter(Boolean).sort((a,b)=>a.cost-b.cost).map(offerLine).join('')}
+ <button onclick="priceDialog(${id})">Mis precios locales</button></details>
+ ${state.extras?.[id]?'<button class="link" onclick="delete state.extras['+id+'];delete state.checked?.['+id+'];save()">Quitar extra de '+state.extras[id]+' g</button>':''}</div>`
+}
+function shoppingPage(b){
+ const {items,size,counts,totals,available,combined,saving,complete,pending}=b
+ const count=shopView<0?available:counts[shopView],cost=shopView<0?combined:totals[shopView]
+ const shown=onlyPending?pending:items
+ const grouped=shopView<0?[0,1,2,3,4,-1].map(s=>[marketNames[s]||'Sin precio',shown.filter(x=>(x.best?.s??-1)===s)]):names.map(n=>[n,shown.filter(x=>state.categories[x.id]===n)])
+
+ const amount=shown.reduce((a,x)=>a+((shopView<0?x.best:x.options[shopView])?.cost||0),0)
+ return `<div class="row"><h1>Compra semanal</h1><button onclick="extraFood()">+ Producto</button></div>
+ <p>Palma del Río · 14700 · Despensa descontada</p>
+ <article class="market"><h2>${shopView<0?'Compra combinada':marketNames[shopView]}</h2><strong>${count?eur(cost/100):'—'}</strong>
+ <div>${count} de ${size} productos con precio${count<size?' · Subtotal parcial':''}</div>
+ ${shopView<0&&saving!==null?'<p>'+(saving?'Ahorro estimado de <b>'+eur(saving/100)+'</b> frente a comprar todo en '+marketNames[complete[0].s]+'.':'El menor total coincide con '+marketNames[complete[0].s]+'.')+'</p>':shopView<0&&size?'<p>Sin una tienda con todos los precios no se puede calcular el ahorro total.</p>':''}
+ <small>Estimación por producto y envases completos. No incluye desplazamientos ni envío. Los pesos y variedades pueden variar.</small></article>
+ <label class="strict"><input type="checkbox" ${state.strictLocal?'checked':''} onchange="state.strictLocal=this.checked;shopView=-1;save()"> Solo catálogo 14700 y mis precios</label>
+ <details class="sources"><summary>Fuentes y vigencia · 26/12/2026</summary>
+ <p>Mercadona usa el catálogo online 3769 del 14700. DIA utiliza precios web y ALDI, el folleto del 21 al 27/12. En estas dos cadenas no se ha verificado el precio de caja local. Importes consultados el 26/12/2026, sin actualización en directo. Se excluyen al terminar el 02/01/2027 o al vencer la oferta.</p>
+ ${marketUrls.map((url,i)=>'<a href="'+url+'" target="_blank" rel="noopener">'+marketNames[i]+' ↗</a>').join(' · ')}
+ <p>Lidl y Carrefour se comparan solo si introduces tus precios. Los importes manuales se mantienen hasta que los cambies. El peso de huevos, líquidos y piezas es aproximado.</p></details>
+ <label>Comparar compra<select onchange="shopView=+this.value;render()"><option value="-1">Combinada · por tienda</option>${marketNames.map((n,s)=>'<option value="'+s+'" '+(shopView===s?'selected':'')+'>'+n+' · '+(counts[s]?eur(totals[s]/100):'—')+' ('+counts[s]+'/'+size+')</option>').join('')}</select></label>
+ <div class="row progress"><b>${size-pending.length} de ${size} comprados</b><button class="link" onclick="onlyPending=!onlyPending;render()">${onlyPending?'Ver todo':'Solo pendientes'}</button></div>
+ <progress max="${size||1}" value="${size-pending.length}"></progress>
+ ${onlyPending?'<p>Pendiente con precio · '+eur(amount/100)+'</p>':''}
+ ${grouped.filter(([,a])=>a.length).map(([name,a])=>'<article class="shopGroup"><div class="row"><h2>'+esc(name)+'</h2><b>'+ (a.some(x=>shopView<0?x.best:x.options[shopView])?eur(a.reduce((t,x)=>t+((shopView<0?x.best:x.options[shopView])?.cost||0),0)/100):'—')+'</b></div>'+a.map(purchaseLine).join('')+'</article>').join('')}
+ ${!shown.length?'<article>'+(size?'¡Todo comprado!':'No hay productos pendientes.')+'</article>':''}
+ ${size>pending.length?'<button onclick="resetChecks()">Reiniciar marcas</button>':''}`
+}
+
 const paths={
  Inicio:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  Menú:'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15',
@@ -309,7 +443,7 @@ const baseMeasures={
 }
 const library=new Map(usda.map(([code,n,c,k,p,f,h,u])=>[code,{name:n,food:[n,k,p,f,h],category:names[c],units:u}]))
 const lookup=id=>state.foods[id]||library.get(+id)?.food
-const codeFor=id=>state.foods[id]?state.catalog[id]:+id
+const codeFor=id=>state.foods[id]?state.catalog?.[id]:+id
 function materialize(id){
  if(state.foods[id])return id
  const prior=state.catalog.indexOf(id)
@@ -389,9 +523,7 @@ function stats(v,d){
  <small>Planificado · ${num(Math.abs(Math.round(state.goal[0]-v[0])))} kcal ${v[0]>state.goal[0]?'por encima del objetivo':'hasta tu objetivo'}</small></article>`
 }
 function summary(b){
- const {size,min,counts,totals}=b
- const winner=shops.filter((s,i)=>size&&counts[i]===size&&totals[i]===min)
- return `<article class="shopping"><img src="bolsa.svg" alt=""><h2>Compra semanal</h2><strong>${!size?'0,00 €':min===null?'Sin total':eur(min/100)}</strong><p>${size} productos pendientes<br>${winner.length?'Estimación · '+winner.join(', '):size?'Faltan precios':'Nada por comprar'}</p><button class="primary" onclick="go(1)">Ver compra ${icon('arrow')}</button></article>`
+ return `<article class="shopping"><img src="bolsa.svg" alt=""><h2>Compra semanal</h2><strong>${b.available||!b.size?eur(b.combined/100):"—"}</strong><p>${b.pending.length} pendientes<br>${b.available<b.size?"Subtotal parcial":"Total estimado"}</p><button class="primary" onclick="go(1)">Ver compra ${icon('arrow')}</button></article>`
 }
 function home(b){
  const now=new Date(),hour=now.getHours(),d=today(),menu=state.week[d]
@@ -409,12 +541,12 @@ function toggleStock(){
 }
 function render(){
  el('nav').innerHTML=[3,0,1,4,5].map(i=>`<button ${page===i?'aria-current="page"':''} onclick="go(${i})">${icon(tabs[i])}${tabs[i]}</button>`).join('')
- const b=basket(),{rows,totals,min,counts,size,compare}=b,menu=state.week[day]
- const note='<details><summary>Precios orientativos · 14700 · Dic. 2026</summary><p>Consultados el 25/12/2026, sin verificación local ni actualización automática. Mercadona vía Cestio, Carrefour y Lidl en sus webs. Algunas ofertas pueden haber caducado. Las variedades y los pesos pueden variar.</p></details>'
+ const b=basket(),menu=state.week[day]
+ const note='<p>Precios de la cesta · 14700 y referencias web. Consulta la vigencia en Compra.</p>'
  if(page===3)app.innerHTML=home(b)
  if(page===6)app.innerHTML='<h1>Recetario</h1><article class="cookbook">'+recipeList()+'</article>'
  if(page===5)app.innerHTML=`<h1>Mi perfil</h1><div class="dashboard"><article><h2>${cloudSave?'Cuenta conectada':'Modo local'}</h2><p>${cloudSave?'Tu menú y tu despensa se sincronizan con tu cuenta.':'Inicia sesión para compartir tu menú y tu compra entre dispositivos.'}</p><button class="primary" onclick="if(el('account').hidden)alert('Nube no disponible');else el('account').click()">${cloudSave?'Gestionar cuenta':'Entrar o crear cuenta'}</button></article><article><h2>Objetivos diarios</h2>${mac.map((n,i)=>'<p class="row">'+n+'<b>'+state.goal[i]+(i?' g':' kcal')+'</b></p>').join('')}<button onclick="goals()">Editar objetivos</button></article></div>`
- if(page===1)app.innerHTML=`<h1>Compra semanal</h1><p>${size} productos pendientes · Existencias descontadas</p><div class="shops">${shops.map((s,i)=>`<article class="${compare&&counts[i]===size&&totals[i]===min?'best':''}"><b>${s}</b><strong>${counts[i]?eur(totals[i]/100):"—"}</strong><small>${counts[i]}/${size} · ${counts[i]!==size?'Parcial':!compare?'Total':totals[i]===min?'Mejor total':'+'+eur((totals[i]-min)/100)}</small></article>`).join('')}</div>${note}${rows?'<article class="table"><table><thead><tr><th>Alimento</th><th>Falta</th>'+shops.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></article>':'<article>No hay productos pendientes.</article>'}`
+ if(page===1)app.innerHTML=shoppingPage(b)
  if(page===2||page===4)app.innerHTML=`<div class="row"><h1>${page===4?'Mi despensa':'Alimentos'}</h1><button onclick="food()">+ Nuevo alimento</button></div>${page===4?'<p>Indica cuánto tienes en casa. Actualiza las cantidades cuando consumas o repongas alimentos.</p><button id="only" onclick="toggleStock()">Solo en casa</button> <button onclick="go(2)">Catálogo y precios</button>':note}<details><summary>Fuentes y medidas</summary><p>Los 72 alimentos iniciales son orientativos. Nuevas referencias de <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a> por 100 g de parte comestible, con hidratos totales que incluyen la fibra. Las medidas domésticas son aproximadas y editables. La cesta trata cada preparación como un producto distinto.</p></details>${filters("list")}<div id="foods">${catalogHTML(groups())}</div>`
  if(page===0)app.innerHTML=`<div class="row"><h1>Mi semana</h1><div class="row"><button onclick="go(6)">Mis recetas</button><button onclick="copyDay()">Copiar día</button></div></div><div class="days">${days.map((d,i)=>`<button aria-label="${d}" class="${day===i?'active':''}" onclick="day=${i};render()">${d.slice(0,3)}</button>`).join('')}</div><div class="plan"><section>${menu.map((meal,m)=>`<article id="meal${m}"><div class="row"><h2>${meals[m]}</h2><small class="grow">${num(sum(meal)[0])} kcal</small><button onclick="add(${m})">+ Añadir</button></div>${mealRows(meal,m)}</article>`).join('')}<button onclick="clearMenu()">Vaciar semana</button></section><aside>${stats(sum(menu.flat()),day)}${summary(b)}</aside></div><footer>Valores orientativos. Comprueba si el alimento seleccionado es crudo o cocinado.</footer>`
  if(page===4&&onlyStock){el('only').textContent='Mostrar todos';refresh('list')}
@@ -437,23 +569,17 @@ function add(m,selected){
 function food(id=-1,m=-1){
 let f=lookup(id)||['','','','',''],old=state.offers[id]||[]
 form(id<0?'Nuevo alimento':'Editar alimento',`<label>Nombre<input name="v" required pattern=".*\\S.*" maxlength="100" value="${esc(f[0])}"></label><label>Sección<select name="v">${options(state.categories[id]||library.get(id)?.category||el("pickCategory")?.value||el("listCategory")?.value||"Otros")}</select></label>${library.has(codeFor(id))?'<a target="_blank" rel="noopener" href="https://fdc.nal.usda.gov/food-details/'+codeFor(id)+'/nutrients">Ficha original USDA ↗</a><br>':''}Valores orientativos por 100 g<div class="fields">${mac.map((s,i)=>field(s+(i?' (g)':' (kcal)'),f[i+1],0,'0.01')).join('')}</div>
-<p>Deja el precio vacío si lo desconoces. Para venta a granel, indica el precio por kilo.</p>
-${shops.map((s,i)=>{let o=old[i];return '<b>'+s+'</b> · '+(o?source(o):'Sin precio')+'<select name="v"><option>Envase</option><option '+(o&&bulk(o)?'selected':'')+'>Granel</option></select><div class="fields">'+field('Envase (g)',o?.[0]||1000,1,1)+field('Precio (€)',o?.[1]??'',0,'0.01').replace('required','')+'</div>'}).join('')}`,'Guardar',a=>{
+`,'Guardar',a=>{
 let idx=id<0?state.foods.length:materialize(id)
 if(id<0)state.catalog[idx]=null
 state.categories[idx]=a.splice(1,1)[0]
 state.foods[idx]=[a[0].trim(),...a.slice(1,5).map(Number)]
-state.offers[idx]=shops.map((_,j)=>{
-let [mode,g,p]=a.slice(5+j*3,8+j*3),kg=mode==='Granel',o=old[j]
-if(!p)return null
-if(kg)g=1000
-return o&&o[0]===+g&&o[1]===+p&&bulk(o)===kg&&f[0]===a[0].trim()?o:[+g,+p,kg?'Manual por kg':'Manual']
-})
+state.offers[idx]??=[null,null,null]
 if(m>=0){add(m,idx)}
 })}
 function goals(){form('Objetivos diarios',mac.map((s,i)=>field(s+(i?' (g)':' (kcal)'),state.goal[i],1)).join(''),'Guardar',a=>state.goal=a.map(Number))}
 function copyDay(){form('Copiar '+days[day].toLowerCase(),'<label>Reemplazar el menú del<select name="v">'+days.map((s,i)=>i===day?'':'<option value="'+i+'">'+s+'</option>').join('')+'</select></label>','Reemplazar',([i])=>{state.week[i]=structuredClone(state.week[day]);day=+i})}
 function clearMenu(){form('¿Vaciar la semana?','<p>Se eliminarán las comidas de los siete días. Conservarás tus alimentos y objetivos.</p>','Vaciar semana',()=>state.week=days.map(()=>meals.map(()=>[])))}
 save()
-if(typeof window!=='undefined')window.addEventListener?.('focus',()=>{if(page===3)render()})
-</script><script src="config.js"></script><script src="cloud.js?v=recetas1"></script></html>
+if(typeof window!=='undefined')window.addEventListener?.('focus',()=>{if(page===3||page===1)render()})
+</script><script src="config.js"></script><script src="cloud.js?v=compra1"></script></html>

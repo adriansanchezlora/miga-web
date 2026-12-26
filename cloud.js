@@ -6,7 +6,10 @@ function validPlan(p){
  const foodId=i=>Number.isInteger(i)&&i>=0&&i<n
  const portion=r=>Array.isArray(r)&&foodId(r[0])&&num(r[1])&&(!r[5]||typeof r[5].group==='string'&&typeof r[5].name==='string'&&num(r[5].servings)&&r[5].servings>0)
  const optionalList=(v,test)=>v===undefined||Array.isArray(v)&&v.every(test)
- return n>0&&optionalList(p.favorites,key=>typeof key==='string')&&optionalList(p.recent,foodId)&&
+ const indexed=(obj,test)=>obj===undefined||obj&&typeof obj==='object'&&Object.entries(obj).every(([i,v])=>String(+i)===i&&foodId(+i)&&test(v))
+ return indexed(p.extras,num)&&indexed(p.checked,num)&&
+ indexed(p.storePrices,prices=>prices&&Object.entries(prices).every(([s,o])=>/^[0-4]$/.test(s)&&o&&(o.g===-1||num(o.g)&&o.g>0)&&Number.isSafeInteger(o.cents)&&o.cents>0&&typeof o.date==='string'))&&
+ n>0&&optionalList(p.favorites,key=>typeof key==='string')&&optionalList(p.recent,foodId)&&
  optionalList(p.recipes,r=>r&&typeof r.name==='string'&&typeof r.notes==='string'&&num(r.yield)&&r.yield>0&&Array.isArray(r.rows)&&r.rows.length&&r.rows.every(portion))&&
  list(p.foods,n,f=>Array.isArray(f)&&typeof f[0]==='string'&&list(f.slice(1),4,num))&&
  list(p.goal,4,num)&&list(p.categories,n,c=>names.includes(c))&&
